@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js"></script>
+    <title>Exercício do Pássaro</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #222;
+        }
+    </style>
+</head>
+<body>
+
+<script>
+    var config = {
+        type: Phaser.AUTO,
+        width: 800,
+        height: 600,
+        scene: {
+            preload: preload,
+            create: create,
+            update: update
+        }
+    };
+
+    var game = new Phaser.Game(config);
+    var freebird;
+    var penas; // Grupo para as partículas
+
+    function preload() {
+        this.load.image('bg', 'assets_semana02/bg_space.png');
+        this.load.spritesheet('bird', 'assets_semana02/bird-red.png', { frameWidth: 75, frameHeight: 75});
+        this.load.audio('audio_passarinho', 'assets_semana02/passarinho.mp3');
+    }
+
+    function create() {
+        this.add.image(400, 300, 'bg').setScale(1.2);
+        freebird = this.add.sprite(100, 40, 'bird').setScale(1.3);
+
+        // Criando grupo de penas para usar com o FOR depois
+        penas = this.add.group();
+
+        this.anims.create({
+            key: 'fly',
+            frames: this.anims.generateFrameNumbers('bird', {start: 0, end: 7}),
+            frameRate: 10,
+            repeat: -1
+        });
+
+        freebird.anims.play('fly', true);
+
+        //Adicionando e tocando o som do passarinho em loop
+        this.sompassarinho = this.sound.add('audio_passarinho');
+        this.sompassarinho.play({ loop: true, volume: 0.3 });
+
+        // Inicializando variáveis de controle no objeto
+        freebird.ida = true;
+        freebird.desce = true;
+    }
+
+    function update() {
+        // Lógica do movimento X
+        if (freebird.x <= 100) {
+            freebird.setFlip(false, false);
+            freebird.ida = true;
+            gerarPenas(this, freebird.x, freebird.y); // Chama o for de partículas
+        } 
+        
+        if (freebird.x < 700 && freebird.ida === true) {
+            freebird.x += 5;
+        }
+
+        if (freebird.x >= 700) {
+            freebird.setFlip(true, false);
+            freebird.ida = false;
+            gerarPenas(this, freebird.x, freebird.y); // Chama o for de partículas
+        }
+
+        if (freebird.x > 100 && freebird.ida === false) {
+            freebird.x -= 5;
+        }
+
+        // Lógica do movimento no Y
+        if (freebird.y <= 40) {
+            freebird.desce = true;
+            gerarPenas(this, freebird.x, freebird.y);
+        }
+
+        if (freebird.y < 550 && freebird.desce === true) {
+            freebird.y += 3;
+        }
+
+        if (freebird.y >= 550) {
+            freebird.desce = false;
+            gerarPenas(this, freebird.x, freebird.y);
+        }
+
+        if (freebird.y > 40 && freebird.desce === false) {
+            freebird.y -= 3;
+        }
+
+        // Movimentando as penas usando for
+        let listaPenas = penas.getChildren();
+        for (var i = 0; i < listaPenas.length; i++) {
+            let p = listaPenas[i];
+            p.x += p.velX;
+            p.y += p.velY;
+            p.alpha -= 0.01; // Vai sumindo aos poucos
+            if (p.alpha <= 0) { p.destroy(); }
+        }
+    }
+
+    // Função auxiliar que usa o FOR para criar várias penas de uma vez
+    function gerarPenas(cena, x, y) {
+        for (var i = 0; i < 8; i++) {
+            var p = cena.add.circle(x, y, 3, 0xffffff);
+            p.velX = Math.random() * 4 - 2; // Direção aleatória
+            p.velY = Math.random() * 4 - 2;
+            penas.add(p);
+        }
+    }
+</script>
+
+</body>
+</html>
